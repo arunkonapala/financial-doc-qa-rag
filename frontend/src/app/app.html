@@ -1,0 +1,108 @@
+<main class="shell">
+  <header class="header">
+    <h1>📊 FinDocQA</h1>
+    <p class="tagline">
+      Ask questions across annual reports, SEC filings & compliance documents —
+      RAG with FAISS · Cohere · Claude
+    </p>
+  </header>
+
+  <section class="grid">
+    <!-- ============ DOCUMENT LIBRARY ============ -->
+    <div class="card library">
+      <h2>Document library</h2>
+
+      <button type="button" class="upload-btn" (click)="fileInput.click()" [disabled]="uploading()">
+        @if (uploading()) { ⏳ Indexing… } @else { 📄 Upload PDF }
+      </button>
+      <input #fileInput type="file" accept="application/pdf" hidden (change)="onFileSelected($event)" />
+      <p class="hint">Each upload is stored, chunked, embedded with Cohere, and indexed into FAISS.</p>
+
+      @if (uploadError(); as msg) {
+        <p class="error">⚠️ {{ msg }}</p>
+      }
+
+      @if (documents().length === 0) {
+        <p class="empty-lib">No documents indexed yet.</p>
+      } @else {
+        <ul class="doc-list">
+          @for (doc of documents(); track doc.filename) {
+            <li>
+              <span class="doc-name">{{ doc.filename }}</span>
+              <span class="doc-meta">
+                {{ doc.pages }} pages · {{ doc.chunks }} chunks ·
+                {{ doc.uploaded_at | date: 'MMM d, h:mm a' }}
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <!-- ============ Q&A PANEL ============ -->
+    <div class="card qa">
+      <h2>Ask a question</h2>
+
+      <form class="ask-form" (submit)="$event.preventDefault(); ask()">
+        <input
+          type="text"
+          class="text-input"
+          placeholder="e.g. What was total revenue in fiscal 2023?"
+          [(ngModel)]="question"
+          name="question"
+          [disabled]="asking()"
+        />
+        <button type="submit" class="primary" [disabled]="question.trim().length < 3 || asking()">
+          Ask
+        </button>
+      </form>
+
+      @if (turns().length === 0) {
+        <div class="empty">
+          <p>💬 Answers will appear here with document & page citations.</p>
+        </div>
+      }
+
+      @for (turn of turns(); track turn.question + $index) {
+        <div class="turn">
+          <p class="q">❓ {{ turn.question }}</p>
+
+          @if (turn.pending) {
+            <div class="pending"><div class="spinner"></div> Retrieving & reasoning…</div>
+          } @else if (turn.error) {
+            <p class="error">⚠️ {{ turn.error }}</p>
+          } @else if (turn.response; as res) {
+            @if (!res.answerable) {
+              <p class="a not-found">🤷 {{ res.answer }}</p>
+            } @else {
+              <p class="a">{{ res.answer }}</p>
+            }
+
+            @if (res.sources.length) {
+              <div class="sources">
+                <h4>Sources</h4>
+                @for (src of res.sources; track src.document + src.page + src.quote) {
+                  <div class="source">
+                    <span class="src-loc">📎 {{ src.document }} — p.{{ src.page }}</span>
+                    <blockquote>“{{ src.quote }}”</blockquote>
+                  </div>
+                }
+              </div>
+            }
+
+            <details class="chunks">
+              <summary>Retrieved context ({{ res.retrieved_chunks.length }} chunks)</summary>
+              @for (chunk of res.retrieved_chunks; track chunk.document + chunk.page + chunk.preview) {
+                <p class="chunk"><strong>{{ chunk.document }} p.{{ chunk.page }}</strong> — {{ chunk.preview }}…</p>
+              }
+            </details>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <footer class="footer">
+    Retrieval-augmented generation demo · answers are grounded in uploaded documents only
+  </footer>
+</main>

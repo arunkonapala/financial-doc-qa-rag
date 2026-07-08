@@ -1,0 +1,22 @@
+# Secrets — never commit API keys
+.env
+backend/.env
+
+# Runtime artifacts
+backend/uploads/
+backend/faiss_index/
+backend/documents.json
+
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+
+# Node / Angular
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+npm-debug.log*
+
+# macOS
+.DS_Store
